@@ -192,7 +192,7 @@ h1,h2,h3,b,strong{letter-spacing:-.01em}
 .gu-dots i.on{width:26px;background:var(--acc)}
 .gu-bot .btn{padding:15px}
 </style>
-<link rel="stylesheet" href="premium.css?v=37">
+<link rel="stylesheet" href="premium.css?v=38">
 </head>
 <body>
 <header><div class="brand"><img class="logo" id="hLogo" src="icon-192.png" alt="" width="38" height="38" style="border-radius:11px"><div><h1 id="hNombre">Mi Barbería</h1><small id="hSync">Silla · agenda</small></div></div></header>
@@ -264,7 +264,7 @@ function ic(n,cls){if(n==='pole')return POLE;return'<svg class="i '+(cls||'')+'"
 const POLE='<svg width="38" height="38" viewBox="0 0 44 44" aria-hidden="true"><defs><clipPath id="pc"><rect x="15" y="8" width="14" height="28" rx="3"/></clipPath></defs><rect width="44" height="44" rx="12" fill="#1c1c1f" stroke="#303036"/><g clip-path="url(#pc)"><rect x="15" y="8" width="14" height="28" fill="#f3f3f3"/><g stroke-width="5"><path d="M8 18 36 4M8 30 36 16M8 42 36 28" stroke="#e5534b"/><path d="M8 24 36 10M8 36 36 22" stroke="#4a9eff"/></g></g><rect x="13" y="5" width="18" height="4" rx="2" fill="#e3a33b"/><rect x="13" y="35" width="18" height="4" rx="2" fill="#e3a33b"/></svg>';
 const DIAS=['Do','Lu','Ma','Mi','Ju','Vi','Sá'];
 const API='https://script.google.com/macros/s/AKfycbzVAXe-wM8xVHy9DOyh-EbtR9cfySFpLNvnYqR4-ZqMQR1GYJzkrj-Sovw02bKuq2AH/exec';
-const VERSION_APP='3.8';
+const VERSION_APP='3.9';
 const LKEY='silla_lic';
 
 const ESTADOS={pendiente:{t:'Pendiente',c:'p'},confirmada:{t:'Confirmada',c:'c'},atendido:{t:'Atendido',c:'a'},novino:{t:'No vino',c:'n'}};
@@ -605,7 +605,7 @@ async function verificar(manual){
     const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
     const r=await fetch(API+'?'+q.toString(),{signal:ctl.signal});clearTimeout(t);
     const j=await r.json();
-    if(j&&j.ok){Object.assign(L,{estado:j.estado,hasta:j.hasta,gracia:j.gracia,precio:j.precio,cobro:j.cobro,transferir:j.transferir,codigo:j.codigo||L.codigo,revisado:Date.now()});saveL();if(manual)toast(j.estado==='pagado'?'¡Plan activo! Gracias':'Plan revisado');sincronizar();pedirNuevas()}
+    if(j&&j.ok){Object.assign(L,{estado:j.estado,hasta:j.hasta,gracia:j.gracia,precio:j.precio,cobro:j.cobro,transferir:j.transferir,codigo:j.codigo||L.codigo,promo:j.promo||null,revisado:Date.now()});saveL();if(manual)toast(j.estado==='pagado'?'¡Plan activo! Gracias':'Plan revisado');sincronizar();pedirNuevas()}
   }catch(e){if(manual)toast('Sin conexión: inténtalo con internet')}
   verificando=false;render();
 }
@@ -1068,13 +1068,18 @@ function waCobro(pl){const p=plan();const n=normTel(p.cobro);if(!n)return'';
   return waLink(n,'Hola, quiero pagar mi plan de Silla ('+(pl?nombrePlan(pl.m)+': '+clp(pl.precio):clp(p.precio)+'/mes')+').\nBarbería: '+(S.config.nombre||'')+'\nNombre: '+((S.barberos[0]||{}).nombre||'')+'\nID: '+L.id)}
 function bannerPlan(){
   const p=plan();
-  if(p.estado==='prueba'&&p.dias>7)return`<div class="banner info" data-act="ver-plan">${ic('star')}<span>Prueba gratis: te quedan <b>${p.dias} días</b>. Toca para ver los planes.</span></div>`;
-  if(p.estado==='prueba'&&p.dias<=7)return`<div class="banner info" data-act="ver-plan">${ic('star')}<span>${p.dias===0?'Tu prueba gratis termina <b>hoy</b>':'Te quedan <b>'+p.dias+' día'+(p.dias===1?'':'s')+'</b> de prueba gratis'}. Toca para ver cómo seguir.</span></div>`;
+  if(p.estado==='prueba'&&p.dias>7)return`<div class="banner info" data-act="ver-plan">${ic('star')}<span>Prueba gratis: te quedan <b>${p.dias} días</b>.${promoAct()?' 🔥 Si te suscribes ahora pagas <b>'+clp(+promoAct().planes[1]||3990)+'</b> al mes.':' Toca para ver los planes.'}</span></div>`;
+  if(p.estado==='prueba'&&p.dias<=7)return`<div class="banner info" data-act="ver-plan">${ic('star')}<span>${p.dias===0?'Tu prueba gratis termina <b>hoy</b>':'Te quedan <b>'+p.dias+' día'+(p.dias===1?'':'s')+'</b> de prueba gratis'}.${promoAct()?' 🔥 Última oportunidad de la promo: <b>'+clp(+promoAct().planes[1]||3990)+'</b> al mes.':' Toca para ver cómo seguir.'}</span></div>`;
   if(p.estado==='vencido')return`<div class="banner mal" data-act="ver-plan">${ic('x')}<span>Tu plan venció. Tienes <b>${p.quedaGracia} día${p.quedaGracia===1?'':'s'}</b> para pagar antes de que Silla se pause.</span></div>`;
   return'';
 }
 const PLANES_BASE=[{m:1,precio:4990,dsc:0},{m:3,precio:13470,dsc:10},{m:6,precio:25450,dsc:15},{m:12,precio:47900,dsc:20,top:1}];
-function planes(){const ex=Array.isArray(EXTRAS.planes)?EXTRAS.planes:[];return PLANES_BASE.map(b=>Object.assign({},b,ex.find(x=>+x.m===b.m)||{}))}
+// Promo de lanzamiento: el servidor dice si aplica ($3.990 los primeros 3 meses si se suscribe en la prueba)
+function promoAct(){const pr=L.promo;if(!pr||!pr.planes||!Object.keys(pr.planes).length)return null;if(pr.hasta&&diasEntre(hoy(),pr.hasta)<0&&+pr.quedan>=3)return null;return pr}
+function planes(){const ex=Array.isArray(EXTRAS.planes)?EXTRAS.planes:[];let ps=PLANES_BASE.map(b=>Object.assign({},b,ex.find(x=>+x.m===b.m)||{}));const pr=promoAct();
+  if(pr)ps=ps.map(x=>pr.planes[x.m]?Object.assign({},x,{antes:x.precio,precio:+pr.planes[x.m],promo:1,link:''}):x);return ps}
+function promoHTML(){const pr=promoAct();if(!pr)return'';const mes=clp(+pr.planes[1]||3990);
+  return`<div class="promo-box"><b>🔥 Promo de lanzamiento</b><span>${pr.hasta?`Suscríbete antes del <b>${fechaLarga(pr.hasta)}</b> y paga <b>${mes} al mes</b> los primeros 3 meses (normal ${clp(+pr.normal||4990)}). Los planes largos también salen con precio promo.`:`Te ${+pr.quedan===1?'queda <b>1 mes</b>':'quedan <b>'+(+pr.quedan)+' meses</b>'} con precio promo: <b>${mes}</b> en vez de ${clp(+pr.normal||4990)}.`}</span></div>`}
 function nombrePlan(m){return m===1?'Mensual':m===12?'Anual':m+' meses'}
 function planHTML(){
   const p=plan(),wa=waCobro();
@@ -1083,7 +1088,8 @@ function planHTML(){
   const sel=ps.find(x=>x.m===ui.planSel);
   return`<div class="plan"><b>${txt}</b><span class="tag ${p.estado}">${p.estado==='pagado'?'Activo':p.estado==='prueba'?p.dias+' día'+(p.dias===1?'':'s'):'Pagar'}</span></div>
     <p class="hint" style="margin:0 0 12px">${p.estado==='pagado'?'Pagado hasta el '+fechaLarga(p.hasta)+'.':p.estado==='prueba'?'Gratis hasta el '+fechaLarga(p.hasta)+'. Si pagas antes, tus días se suman después.':'Venció el '+fechaLarga(p.hasta)+'.'}</p>
-    <div class="planes">${ps.map(x=>`<button class="pl${x.m===ui.planSel?' on':''}${x.top?' top':''}" data-act="plan-sel" data-v="${x.m}">${x.top?'<i>Mejor precio</i>':x.dsc?'<i class="d">-'+x.dsc+'%</i>':''}<span>${nombrePlan(x.m)}</span><b>${clp(x.precio)}</b><small>${x.m>1?clp(Math.round(x.precio/x.m))+' al mes':'cada mes'}</small>${x.m>1?`<small class="ah">Ahorras ${clp(4990*x.m-x.precio)}</small>`:''}</button>`).join('')}</div>
+    ${promoHTML()}
+    <div class="planes">${ps.map(x=>`<button class="pl${x.m===ui.planSel?' on':''}${x.top?' top':''}" data-act="plan-sel" data-v="${x.m}">${x.promo&&x.m===1?'<i class="pr">Promo</i>':x.top?'<i>Mejor precio</i>':x.dsc?'<i class="d">-'+x.dsc+'%</i>':''}<span>${nombrePlan(x.m)}</span>${x.antes?`<s class="antes">${clp(x.antes)}</s>`:''}<b>${clp(x.precio)}</b><small>${x.m>1?clp(Math.round(x.precio/x.m))+' al mes':x.promo?'los primeros 3 meses':'cada mes'}</small>${x.m>1||x.promo?`<small class="ah">Ahorras ${clp(4990*x.m-x.precio)}${x.m===1?' al mes':''}</small>`:''}</button>`).join('')}</div>
     <button class="btn pri pagar" data-act="pagar" data-v="${sel.m}">${ic('star')}Suscribirme · ${clp(sel.precio)}</button>
     <p class="hint seguro">🔒 Pago seguro con Mercado Pago · tu plan se activa solo</p>
     <div class="row"><button class="btn sm" data-act="ya-pague">Ya pagué y no se activó</button><button class="btn sm" data-act="revisar-plan">${ic('undo')}Revisar mi plan</button></div>

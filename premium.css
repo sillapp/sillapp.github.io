@@ -264,3 +264,9 @@ details.manual summary{cursor:pointer;color:var(--mut);font-size:13.5px;margin-b
 .rd-cu{background:color-mix(in srgb,#ff6b9a 12%,var(--card));border:1px solid color-mix(in srgb,#ff6b9a 40%,var(--line));border-radius:14px;padding:10px 12px;display:grid;gap:6px}
 .rd-cu>div{display:flex;justify-content:space-between;align-items:center}.rd-cu a.wa{background:#25d366;color:#fff;border-radius:10px;padding:5px 10px;font-size:12.5px;display:flex;gap:4px;align-items:center;text-decoration:none}.rd-cu a.wa svg{width:15px;height:15px}
 .hoyres[data-act]{cursor:pointer}
+
+/* promo de lanzamiento */
+.promo-box{display:flex;flex-direction:column;gap:3px;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1.5px solid #e0a13a;background:linear-gradient(135deg,rgba(224,161,58,.18),rgba(224,161,58,.05));font-size:14px;line-height:1.4}
+.promo-box>b{font-family:var(--cond);text-transform:uppercase;letter-spacing:.06em;font-size:13px;color:#e0a13a}
+.pl s.antes{font-size:12.5px;color:var(--mut);text-decoration:line-through;opacity:.8}
+.pl i.pr{background:#e0a13a;color:#1a1408}
